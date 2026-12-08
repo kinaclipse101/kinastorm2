@@ -57,6 +57,7 @@ namespace SS2.Items
                 }
 
                 CharacterModel model = body.modelLocator.modelTransform.GetComponent<CharacterModel>();
+                if (!model) return;
                 SkinnedMeshRenderer renderer = model.mainSkinnedMeshRenderer;
                 this.jitterBonesEffect = UnityEngine.Object.Instantiate<GameObject>(_jitterEffect, model.transform);
                 if (renderer)

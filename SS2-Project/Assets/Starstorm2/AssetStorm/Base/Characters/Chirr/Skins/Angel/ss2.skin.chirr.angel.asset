@@ -17,11 +17,18 @@ MonoBehaviour:
   displayModelPrefab: {fileID: 0}
   hidden: 0
   achievementIcon: {fileID: 21300000, guid: cfe2762543282db43984548c4d85eb07, type: 3}
+  achievementIconRef:
+    m_AssetGUID: 
+    m_SubObjectName: 
+    m_SubObjectType: 
   requiredExpansion: {fileID: 0}
+  additionalRequiredExpansions: []
   achievementCondition:
-    assemblyQualifiedName: 
+    assemblyQualifiedName: SS2.Unlocks.Chirr.ChirrAngelAchievement, Starstorm2, Version=1.0.0.0,
+      Culture=neutral, PublicKeyToken=null
   serverAchievementCondition:
-    assemblyQualifiedName: 
+    assemblyQualifiedName: SS2.Unlocks.Chirr.ChirrAngelAchievement+ChirrAngelServerAchievement,
+      Starstorm2, Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
   achievementNameToken: SS2_ACHIEVEMENT_CHIRR_ANGEL_NAME
   achievementDescriptionToken: SS2_ACHIEVEMENT_CHIRR_ANGEL_DESC
   coinReward: 5

@@ -137,7 +137,7 @@ namespace SS2.Components
 				if(this.ShouldSearchForFriend())
                 {
 					Ray aimRay = new Ray(this.inputBank.aimOrigin, this.inputBank.aimDirection);
-					this.SearchForTarget(aimRay);
+					SearchForTarget(aimRay);
 					if (ChirrDevilAchievement.active)
 					{
 						HurtBox altar = ChirrDevilAchievement.SearchForSkeletonAltar(aimRay, search);

@@ -10,6 +10,7 @@ using MSU;
 using Rewired.ComponentControls.Effects;
 using SS2;
 using SS2.Components;
+using Starstorm2.Components.Chirr;
 using UnityEngine.AddressableAssets;
 using UnityEngine.Networking;
 using UnityEngine.Serialization;
@@ -25,20 +26,30 @@ namespace SS2.Unlocks.Chirr
         public override void OnInstall()
         {
             base.OnInstall();
-            base.SetServerTracked(true);
             active = true;
             BefriendAltarController.grant += ListenForAltarDeath;
         }
-
-        private void ListenForAltarDeath()
+        
+        public override void OnBodyRequirementMet()
         {
-            Grant();
+            base.OnBodyRequirementMet();
+            base.SetServerTracked(true);
+        }
+        public override void OnBodyRequirementBroken()
+        {
+            base.OnBodyRequirementBroken();
+            base.SetServerTracked(false);
+        }
+
+        private void ListenForAltarDeath(CharacterBody characterBody)
+        {
+            if(localUser.cachedBody == characterBody)
+                Grant();
         }
 
         public override void OnUninstall()
         {
             base.OnUninstall();
-            base.SetServerTracked(false);
             active = false;
             BefriendAltarController.grant -= ListenForAltarDeath;
         }
@@ -95,69 +106,4 @@ namespace SS2.Unlocks.Chirr
             return null;
         }
     }   
-}
-
-public class BefriendAltarController : MonoBehaviour
-{
-    public CharacterBody body;
-    public CharacterMaster master;
-    public ChirrFriendTracker chirrTracker;
-    public bool active;
-    public float timer;
-    private RotateAroundAxis lightRotater;
-    private Light light;
-    public static Action grant;
-            
-    public void OnEnable()
-    {
-        body = GetComponent<CharacterBody>();
-        lightRotater = transform.Find("ModelBase/LightSpinner").gameObject.GetComponent<RotateAroundAxis>();
-        light = transform.Find("ModelBase/LightSpinner/LightSpinner/Point Light").gameObject.GetComponent<Light>();
-        light.gameObject.GetComponent<FlickerLight>().enabled = false;
-        GameObject masterObj = Instantiate(Addressables.LoadAssetAsync<GameObject>("RoR2/Base/Beetle/BeetleMaster.prefab").WaitForCompletion());
-        
-        master = masterObj.GetComponent<CharacterMaster>();
-        master.bodyPrefab = body.gameObject;
-        master.teamIndex = TeamIndex.Player;
-        
-        if(NetworkServer.active)
-            NetworkServer.Spawn(masterObj);
-    }
-
-    public void Befriend()
-    {
-        body.teamComponent.teamIndex = TeamIndex.Player;
-        body.bodyFlags -= CharacterBody.BodyFlags.Masterless;
-        
-        master.bodyInstanceObject = body.gameObject;
-        body.masterObject = master.gameObject;
-        body._master = master;
-        
-        Chat.SendBroadcastChat(new Chat.SimpleChatMessage { baseToken = "SS2_ACHIEVEMENT_CHIRR_DEMON_FOREVERMORE" }); 
-        
-        master.minionOwnership.SetOwner(chirrTracker.characterBody.master);
-        master.inventory.GiveItemPermanent(SS2Content.Items.ChirrFriendHelper);
-        active = true;
-    }
-
-    public void Update()
-    {
-        if(!active) return;
-        
-        timer += Time.deltaTime;
-        light.intensity += Time.deltaTime * 30;
-        light.range += Time.deltaTime * 30;
-        lightRotater.slowRotationSpeed += Time.deltaTime * 60;
-        
-        if (timer > 1.5f)
-        {
-            master.TrueKill();
-        }
-    }
-
-    public void OnDisable()
-    {
-        Util.PlaySound("Play_elite_haunt_spawn", GameObject.Find("HOLDER: Hidden Altar Stuff/AltarCenter"));
-        grant.Invoke();
-    }
 }

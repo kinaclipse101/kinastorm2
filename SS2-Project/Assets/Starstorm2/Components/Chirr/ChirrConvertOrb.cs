@@ -1,6 +1,7 @@
 ﻿using RoR2;
 using RoR2.Orbs;
 using SS2.Modules;
+using Starstorm2.Components.Chirr;
 using UnityEngine;
 namespace SS2.Components
 {
@@ -16,7 +17,7 @@ namespace SS2.Components
             {
                 "SS2_SKIN_CHIRR_ISOPOD" => SS2Assets.LoadAsset<GameObject>("BefriendOrbEffectIsopod", SS2Bundle.Chirr),
                 "SS2_SKIN_CHIRR_ANGEL" => SS2Assets.LoadAsset<GameObject>("BefriendOrbEffectAngel", SS2Bundle.Chirr),
-                _ => UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<GameObject>("RoR2/Base/Croco/CrocoDiseaseOrbEffect.prefab").WaitForCompletion()
+                _ => SS2Assets.LoadAsset<GameObject>("BefriendOrbEffectIsopod", SS2Bundle.Chirr)
             };
         }
 
@@ -27,7 +28,8 @@ namespace SS2.Components
 
             if(this.tracker && this.tracker.friendOwnership)
             {
-                if (target.healthComponent.body.baseNameToken == "ALTARSKELETON_BODY_NAME")
+                // since the altar skeleton isnt spawned like a normal body its bodyindex is none .,., fucked upp ,.,.
+                if (target.healthComponent.body.baseNameToken == RoR2Content.BodyPrefabs.AltarSkeletonBody.baseNameToken)
                 {
                     BefriendAltarController bac = target.healthComponent.body.gameObject.AddComponent<BefriendAltarController>();
                     bac.chirrTracker = tracker;
