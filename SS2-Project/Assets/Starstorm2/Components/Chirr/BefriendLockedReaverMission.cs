@@ -124,7 +124,6 @@ namespace Starstorm2.Components.Chirr
         {
             GameObject instantiatedMaster = Object.Instantiate(MasterCatalog.FindMasterPrefab(masterName));
             CharacterMaster master = instantiatedMaster.GetComponent<CharacterMaster>();
-            master.inventory.GiveItemPermanent(RoR2Content.Items.BoostHp, 10);
             master.teamIndex = chirrMaster.teamIndex;
             
             NetworkServer.Spawn(instantiatedMaster);
@@ -150,6 +149,7 @@ namespace Starstorm2.Components.Chirr
                 body.bodyFlags |= CharacterBody.BodyFlags.ImmuneToVoidDeath;
                 body.bodyFlags |= CharacterBody.BodyFlags.Void;
                 body.bodyFlags |= CharacterBody.BodyFlags.ImmuneToLava;
+                body.SetBuffCount(RoR2Content.Buffs.PermanentCurse.buffIndex, 40);
             };
             DontDestroyOnLoad(master);
         }

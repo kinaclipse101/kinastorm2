@@ -1,12 +1,5 @@
-﻿using System;
-using Mono.Cecil.Cil;
-using MonoMod.Cil;
-using RoR2;
+﻿using RoR2;
 using RoR2.Achievements;
-using UnityEngine.SceneManagement;
-using UnityEngine;
-using MSU;
-using MinionOwnership = On.RoR2.MinionOwnership;
 
 namespace SS2.Unlocks.Chirr
 {
@@ -26,7 +19,6 @@ namespace SS2.Unlocks.Chirr
 
         private void LocalUserOnonMasterChanged()
         {
-            SS2Log.Debug(("bee 2"));
             if(meetsBodyRequirement)
                 localUser.cachedMaster.minionOwnership.onMinionDiscovered += MinionOwnershipOnonMinionDiscovered;
             else

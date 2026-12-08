@@ -77,10 +77,10 @@ namespace Starstorm2.Components.Chirr
         public void OnEnable()
         {
             instances.Add(this);
-            ChirrFriendOrb.befriendedBodySpecial += BefriendedBodySpecial;
+            ChirrFriendOrb.FriendOrbLand += befriendedBody;
         }
         
-        private void BefriendedBodySpecial(ChirrFriendTracker tracker, CharacterBody body)
+        private void befriendedBody(ChirrFriendTracker tracker, CharacterBody body)
         {
             if (body.baseNameToken != RoR2Content.BodyPrefabs.NullifierBody.baseNameToken) return;
 
@@ -125,7 +125,7 @@ namespace Starstorm2.Components.Chirr
         public void OnDisable()
         {
             instances.Remove(this);
-            ChirrFriendOrb.befriendedBodySpecial -= BefriendedBodySpecial;
+            ChirrFriendOrb.FriendOrbLand -= befriendedBody;
         }
     }
 }

@@ -9,7 +9,7 @@ namespace SS2.Components
 {
     public class ChirrFriendOrb : GenericDamageOrb
     {
-        public static Action<ChirrFriendTracker, CharacterBody> befriendedBodySpecial; 
+        public static Action<ChirrFriendTracker, CharacterBody> FriendOrbLand; 
         public ChirrFriendTracker tracker;
         public float buffDuration = 8f;
         public float convertHealthFraction = 0.5f;
@@ -31,11 +31,10 @@ namespace SS2.Components
 
             if(this.tracker && this.tracker.friendOwnership)
             {
+                FriendOrbLand.Invoke(tracker, target.healthComponent.body);
+                //achievement bodies usually only want the initial orb strike and do special logic .,., .,
                 if (target.healthComponent.body.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag))
-                {
-                    befriendedBodySpecial.Invoke(tracker, target.healthComponent.body);
                     return;
-                }
                 
                 ConvertBehavior convertBehavior = this.target.healthComponent.gameObject.GetComponent<ConvertBehavior>();
                 if(!convertBehavior) convertBehavior = this.target.healthComponent.gameObject.AddComponent<ConvertBehavior>();
@@ -58,6 +57,7 @@ namespace SS2.Components
 
         public class ConvertBehavior : MonoBehaviour, IOnTakeDamageServerReceiver
         {
+            public static Action<ConvertBehavior, CharacterBody> Befriend; 
             public ChirrFriendTracker chirrFriendTracker;
             public CharacterBody body;
             public float convertHealthFraction = 0.5f;
@@ -85,6 +85,7 @@ namespace SS2.Components
                 {
                     if (chirrFriendTracker && chirrFriendTracker.friendOwnership)
                     {
+                        Befriend?.Invoke(this, damageReport.victimBody);
                         chirrFriendTracker.friendOwnership.AddFriend(damageReport.victimMaster);
                         Destroy(this);
                     }

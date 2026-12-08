@@ -51,8 +51,11 @@ namespace SS2.Items
                 {
                     CharacterBody ownerBody = body.AsValidOrNull()?.master.AsValidOrNull()?.minionOwnership.AsValidOrNull()?.ownerMaster.AsValidOrNull()?.GetBody();
                     friendBuff = SS2Content.Buffs.BuffChirrFriend;
-                    if(ownerBody && skinBuffReplacements.TryGetValue(SkinSpecificOverrides.GetSkinName(ownerBody), out BuffDef buffDef))
-                        friendBuff = buffDef;
+                    if (!ownerBody)
+                        body.master.minionOwnership.ownerMaster.onBodyStart += characterBody => { OwnerMasterOnonBodyStart(characterBody); };
+                    else
+                        OwnerMasterOnonBodyStart(ownerBody);
+                    
                     body.AddBuff(friendBuff);
                 }
 
@@ -69,12 +72,39 @@ namespace SS2.Items
                     }
                 }
             }
+
+            private void OwnerMasterOnonBodyStart(CharacterBody skinnedBody, bool addSkinListner = true)
+            {
+                if (addSkinListner)
+                {
+                    skinnedBody.modelLocator.modelTransform.GetComponent<ModelSkinController>().onSkinApplied += i => 
+                    {
+                        SS2Log.Debug("different skin applied ,.");
+                        OwnerMasterOnonBodyStart(skinnedBody, false);
+                    };
+                }
+                
+                string nameToken = SkinCatalog.FindCurrentSkinDefForBodyInstance(skinnedBody.gameObject)?.nameToken;
+                if (nameToken != null && skinBuffReplacements.TryGetValue(nameToken, out BuffDef buffDef))
+                {
+                    body.RemoveBuff(friendBuff);
+                    SS2Log.Debug("old friend buff " + friendBuff.name);
+                    friendBuff = buffDef;
+                    SS2Log.Debug("new friend buff " + friendBuff.name);
+                    body.AddBuff(friendBuff);
+                }
+            }
+
             private void OnDestroy()
             {
                 if (this.jitterBonesEffect) Destroy(this.jitterBonesEffect);
                 if (NetworkServer.active && base.body.enabled)
-                    body.RemoveBuff(friendBuff);
+                {
+                    SS2Log.Debug($"removing buff {friendBuff.name}");
+                    body.SetBuffCount(friendBuff.buffIndex, 0);
+                }
             }
+            
             private void FixedUpdate()
             {
                 // get owner
