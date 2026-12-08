@@ -59,9 +59,8 @@ namespace SS2
         }
         public virtual IEnumerator LoadContentAsync()
         {
-            SS2AssetRequest<SurvivorAssetCollection> request = AssetRequest;
+            using SS2AssetRequest<SurvivorAssetCollection> request = AssetRequest;
 
-            request.StartLoad();
             while (!request.IsComplete)
                 yield return null;
 
@@ -70,8 +69,6 @@ namespace SS2
             CharacterPrefab = AssetCollection.bodyPrefab;
             masterPrefab = AssetCollection.masterPrefab;
             survivorDef = AssetCollection.survivorDef;
-
-            ParallelCoroutine helper = new ParallelCoroutine();
         }
 
         public virtual IEnumerator InitializeAsync()
