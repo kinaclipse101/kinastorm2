@@ -1,4 +1,6 @@
-﻿using RoR2;
+﻿using System;
+using R2API;
+using RoR2;
 using RoR2.Orbs;
 using SS2.Modules;
 using Starstorm2.Components.Chirr;
@@ -7,6 +9,7 @@ namespace SS2.Components
 {
     public class ChirrFriendOrb : GenericDamageOrb
     {
+        public static Action<ChirrFriendTracker, CharacterBody> befriendedBodySpecial; 
         public ChirrFriendTracker tracker;
         public float buffDuration = 8f;
         public float convertHealthFraction = 0.5f;
@@ -28,12 +31,9 @@ namespace SS2.Components
 
             if(this.tracker && this.tracker.friendOwnership)
             {
-                // since the altar skeleton isnt spawned like a normal body its bodyindex is none .,., fucked upp ,.,.
-                if (target.healthComponent.body.baseNameToken == RoR2Content.BodyPrefabs.AltarSkeletonBody.baseNameToken)
+                if (target.healthComponent.body.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag))
                 {
-                    BefriendAltarController bac = target.healthComponent.body.gameObject.AddComponent<BefriendAltarController>();
-                    bac.chirrTracker = tracker;
-                    bac.Befriend();
+                    befriendedBodySpecial.Invoke(tracker, target.healthComponent.body);
                     return;
                 }
                 

@@ -87,6 +87,8 @@ MonoBehaviour:
   - {fileID: 2100000, guid: cae888317befe8d349ad9e42c636fb85, type: 2}
   - {fileID: 11400000, guid: 56d66cd1c99ec6a39a6461cc24140287, type: 2}
   - {fileID: 2100000, guid: aed1ad56a49ee2134977f73468b26ed0, type: 2}
+  - {fileID: 1709254077376921, guid: 42ef72b3e055d14468d88e33aa80f004, type: 3}
+  - {fileID: 1709254077376921, guid: c764ef5bae681634baee0a46697d22d3, type: 3}
   bodyPrefab: {fileID: 5486166245231735535, guid: e2a9bcebef4867e4490dda09d2cf7bbe,
     type: 3}
   masterPrefab: {fileID: 1637141559875700, guid: 85ec816138527c64c88d351c4bdbffc7,

@@ -7,6 +7,7 @@ using RoR2.Achievements;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 using MSU;
+using R2API.Networking.Interfaces;
 using Rewired.ComponentControls.Effects;
 using SS2;
 using SS2.Components;
@@ -29,7 +30,7 @@ namespace SS2.Unlocks.Chirr
             active = true;
             BefriendAltarController.grant += ListenForAltarDeath;
         }
-        
+
         public override void OnBodyRequirementMet()
         {
             base.OnBodyRequirementMet();
@@ -65,6 +66,7 @@ namespace SS2.Unlocks.Chirr
             {
                 base.OnInstall();
                 Stage.onServerStageBegin += StageOnServerStageBegin;
+                ChirrFriendOrb.befriendedBodySpecial += BefriendedBodySpecial;
             }
 
             private void StageOnServerStageBegin(Stage stage)
@@ -75,11 +77,21 @@ namespace SS2.Unlocks.Chirr
                 skeletonObject.GetComponent<GameObjectUnlockableFilter>().active = false;
                 skeletonObject.SetActive(true);
             }
+            
+            private void BefriendedBodySpecial(ChirrFriendTracker tracker, CharacterBody body)
+            {
+                if (body.baseNameToken != RoR2Content.BodyPrefabs.AltarSkeletonBody.baseNameToken) return;
+            
+                BefriendAltarController bac = body.gameObject.AddComponent<BefriendAltarController>();
+                bac.chirrTracker = tracker;
+                bac.Befriend();
+            }
 
             public override void OnUninstall()
             {
                 base.OnUninstall();
                 Stage.onServerStageBegin -= StageOnServerStageBegin;
+                ChirrFriendOrb.befriendedBodySpecial -= BefriendedBodySpecial;
             }
         }
         
@@ -106,4 +118,39 @@ namespace SS2.Unlocks.Chirr
             return null;
         }
     }   
+    
+    /*public class AddChirrAltarBehavior : INetMessage
+    {
+        private NetworkInstanceId bodyID;
+
+        public AddChirrAltarBehavior()
+        {
+        }
+
+        public AddChirrAltarBehavior(NetworkInstanceId bodyID)
+        {
+            bodyID = bodyID;
+        }
+
+        public void Serialize(NetworkWriter writer)
+        {
+            writer.Write(bodyID);
+        }
+
+        public void Deserialize(NetworkReader reader)
+        {
+            bodyID = reader.ReadNetworkId();
+        }
+
+        public void OnReceived()
+        {
+            if (NetworkServer.active) return;
+            
+            GameObject gameObject = Util.FindNetworkObject(bodyID);
+            if(!gameObject) return;
+            
+            BefriendAltarController bac = gameObject.AddComponent<BefriendAltarController>();
+            bac.Befriend();
+        }
+    }*/
 }

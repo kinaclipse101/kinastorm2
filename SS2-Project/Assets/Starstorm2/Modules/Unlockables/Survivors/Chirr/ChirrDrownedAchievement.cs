@@ -6,6 +6,7 @@ using RoR2.Achievements;
 using UnityEngine.SceneManagement;
 using UnityEngine;
 using MSU;
+using SS2.Components;
 using Starstorm2.Components.Chirr;
 
 namespace SS2.Unlocks.Chirr
@@ -15,8 +16,32 @@ namespace SS2.Unlocks.Chirr
         public override void OnInstall()
         {
             base.OnInstall();
+            BefriendLockedReaverMission.grant += Grant;
+            Run.onClientGameOverGlobal += OnClientGameOverGlobal;
+        }
+
+        private void Grant(CharacterMaster master)
+        {
+            if(localUser.cachedMaster == master)
+                Grant();
         }
         
+        private void OnClientGameOverGlobal(Run run, RunReport runReport)
+        {
+            if ((bool)runReport.gameEnding && runReport.gameEnding.cachedName == "MainEnding")
+            {
+                if(localUser.cachedMaster?.GetComponent<BefriendLockedReaverMission>())
+                    Grant();
+            }
+        }
+
+        public override void OnUninstall()
+        {
+            base.OnUninstall();
+            BefriendLockedReaverMission.grant -= Grant;
+            Run.onClientGameOverGlobal -= OnClientGameOverGlobal;
+        }
+
         public override void OnBodyRequirementMet()
         {
             base.OnBodyRequirementMet();
@@ -35,24 +60,39 @@ namespace SS2.Unlocks.Chirr
         
         private class ChirrDrownedServerAchievement : BaseServerAchievement
         {
+            private GameObject lockedReaver1;
+            private GameObject lockedReaver2;
+            
             public override void OnInstall()
             {
                 base.OnInstall();
-                
                 Stage.onServerStageBegin += StageOnServerStageBegin;
             }
 
             private void StageOnServerStageBegin(Stage stage)
             {
                 if (stage.sceneDef.baseSceneName != "bazaar") return;
+                foreach (var pcmc in PlayerCharacterMasterController.instances)
+                {
+                    if (pcmc.master.GetComponent<BefriendLockedReaverMission>() != null)
+                        return;
+                }
                 
-                GameObject lockedReaver1 = GameObject.Find("HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier");
-                if(lockedReaver1)
-                    lockedReaver1.AddComponent<BefriendLockedReaverController>();
+                lockedReaver1 = GameObject.Find("HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier/mdlNullifier");
+                if (lockedReaver1)
+                {
+                    BefriendLockedReaverController controller = lockedReaver1.AddComponent<BefriendLockedReaverController>();
+                    controller.reaverName = "LockedReaverDummy0";
+                    controller.Run();
+                }
                 
-                GameObject lockedReaver2 = GameObject.Find("HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier (3)");
+                lockedReaver2 = GameObject.Find("HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier (3)/mdlNullifier");
                 if(lockedReaver2)
-                    lockedReaver2.AddComponent<BefriendLockedReaverController>();
+                {
+                    BefriendLockedReaverController controller = lockedReaver2.AddComponent<BefriendLockedReaverController>();
+                    controller.reaverName = "LockedReaverDummy1";
+                    controller.Run();
+                }
                 
                 //didd i think there were only two reavers when writing the achievement and didnt want to change it ?? whatttttt noooooo ..,.,
                 GameObject lockedReaver3 = GameObject.Find("HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier (2)");

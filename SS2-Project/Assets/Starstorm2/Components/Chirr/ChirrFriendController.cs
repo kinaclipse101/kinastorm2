@@ -19,6 +19,7 @@ namespace SS2.Components
 		private CharacterMaster master;
 		public static float friendAimSpeedCoefficient = 3f;
 		public Friend currentFriend;
+		public Action<CharacterMaster> OnFriendAdded;
 
 		public static float healthDecayTime = 60f;
 
@@ -166,6 +167,7 @@ namespace SS2.Components
 			// cleanse debuffs
 			// add to minionownership
 			// set minion leader to self
+			OnFriendAdded?.Invoke(master);
 			this.currentFriend = new Friend(master);
 
 			CharacterBody body = master.GetBody();

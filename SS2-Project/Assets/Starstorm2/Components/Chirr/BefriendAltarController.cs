@@ -56,13 +56,14 @@ namespace Starstorm2.Components.Chirr
             }
             master.aiComponents = new BaseAI[0];
             
-            Chat.SendBroadcastChat(new Chat.SimpleChatMessage { baseToken = "SS2_ACHIEVEMENT_CHIRR_DEMON_FOREVERMORE" });
+            Util.PlaySound("Play_item_lunar_use_utilityReplacement_start", altarCenter);
+            active = true;
+
+            if (!NetworkServer.active) return;
             
+            Chat.SendBroadcastChat(new Chat.SimpleChatMessage { baseToken = "SS2_ACHIEVEMENT_CHIRR_DEMON_FOREVERMORE" });
             master.minionOwnership.SetOwner(chirrTracker.characterBody.master);
             master.inventory.GiveItemPermanent(SS2Content.Items.ChirrFriendHelper);
-            active = true;
-            
-            Util.PlaySound("Play_item_lunar_use_utilityReplacement_start", altarCenter);
         }
 
         public void Update()

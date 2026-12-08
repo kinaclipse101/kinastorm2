@@ -1,10 +1,12 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Linq;
+using R2API;
 using UnityEngine;
 using RoR2;
 using SS2.Modules;
 using SS2.Unlocks.Chirr;
+using Starstorm2.Components.Chirr;
 
 namespace SS2.Components
 {
@@ -170,7 +172,7 @@ namespace SS2.Components
 			HurtBox[] hurtBoxes = this.search.GetResults().ToArray();
 			foreach(HurtBox hurtBox in hurtBoxes)
 			{
-				if(hurtBox.healthComponent && CheckBody(hurtBox.healthComponent.body))
+				if(hurtBox.healthComponent && CheckBody(hurtBox.healthComponent.body) || hurtBox.healthComponent?.body?.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag) == true)
 				{					
 					this.trackingTarget = hurtBox;
 					return;					
