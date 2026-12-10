@@ -20,7 +20,7 @@ namespace SS2.Components
             {
                 "SS2_SKIN_CHIRR_ISOPOD" => SS2Assets.LoadAsset<GameObject>("BefriendOrbEffectIsopod", SS2Bundle.Chirr),
                 "SS2_SKIN_CHIRR_ANGEL" => SS2Assets.LoadAsset<GameObject>("BefriendOrbEffectAngel", SS2Bundle.Chirr),
-                _ => SS2Assets.LoadAsset<GameObject>("BefriendOrbEffectIsopod", SS2Bundle.Chirr)
+                _ => UnityEngine.AddressableAssets.Addressables.LoadAssetAsync<GameObject>("RoR2/Base/Croco/CrocoDiseaseOrbEffect.prefab").WaitForCompletion()
             };
         }
 
@@ -31,7 +31,7 @@ namespace SS2.Components
 
             if(this.tracker && this.tracker.friendOwnership)
             {
-                FriendOrbLand.Invoke(tracker, target.healthComponent.body);
+                FriendOrbLand?.Invoke(tracker, target.healthComponent.body);
                 //achievement bodies usually only want the initial orb strike and do special logic .,., .,
                 if (target.healthComponent.body.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag))
                     return;

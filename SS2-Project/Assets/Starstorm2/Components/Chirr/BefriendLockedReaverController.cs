@@ -4,64 +4,41 @@ using RoR2;
 using SS2;
 using SS2.Components;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 using UnityEngine.Networking;
 
 namespace Starstorm2.Components.Chirr
 {
     public class BefriendLockedReaverController : MonoBehaviour
     {
+        public static List<BefriendLockedReaverController> instances = new List<BefriendLockedReaverController>();
         public static CharacterBodyAPI.ModdedBodyFlag achievementBefriendFlag = CharacterBodyAPI.ReserveBodyFlag();
-        public static List<BefriendLockedReaverController> instances = new();
         public GameObject capsuleObject;
-        public string reaverName;
+        public string pathTarget;
         public HurtBox hurtBox;
         public CharacterBody dummyBody;
         public CapsuleCollider capsuleCollider;
 
-        private ChirrFriendTracker chirrFriendTracker;
-        private bool freedom;
+        public ChirrFriendTracker chirrFriendTracker;
+        public bool freedom;
         private float timer;
-        
-        public void Run()
+        public GameObject frozenReaver;
+
+        public void Start()
         {
+            instances.Add(this);
+            dummyBody = GetComponent<CharacterBody>();
+            dummyBody.modelLocator.modelTransform.gameObject.SetActive(false);
+            frozenReaver = GameObject.Find(pathTarget);
+            dummyBody.transform.position = frozenReaver.transform.position;
+
             //bullseye thing only takes into account the transform not the actual collider itself .,., 
             capsuleObject = new GameObject("chirrIndicatorGrabber");
-            capsuleObject.transform.SetParent(transform, false);
+            capsuleObject.transform.SetParent(frozenReaver.transform, false);
             capsuleObject.transform.localPosition = new Vector3(0f, 5f, 0f);
             
             capsuleCollider = capsuleObject.AddComponent<CapsuleCollider>();
             capsuleCollider.radius = 2.72f;
             capsuleCollider.height = 2.72f;
-            capsuleCollider.center = new Vector3(0f, 6f, 0f);
-            
-            GameObject lockedReaverDummy = GameObject.Find("reaverName");
-            if (NetworkServer.active)
-            {
-                lockedReaverDummy = Instantiate(RoR2Content.BodyPrefabs.NullifierBody.gameObject);
-                lockedReaverDummy.name = reaverName; 
-                
-                dummyBody = lockedReaverDummy.GetComponent<CharacterBody>();
-                dummyBody.bodyFlags = CharacterBody.BodyFlags.Buddha;
-                dummyBody.AddModdedBodyFlag(achievementBefriendFlag);
-                dummyBody.teamComponent.teamIndex = TeamIndex.Monster;
-                dummyBody.modelLocator.modelTransform.gameObject.SetActive(false);
-                
-                Destroy(lockedReaverDummy.GetComponent<CharacterDeathBehavior>());
-                Destroy(lockedReaverDummy.GetComponent<KinematicCharacterController.KinematicCharacterMotor>());
-                lockedReaverDummy.GetComponent<CharacterMotor>().enabled = false;
-                
-                lockedReaverDummy.transform.position = transform.position;
- 
-                NetworkServer.Spawn(lockedReaverDummy);
-            }
-            else if(!lockedReaverDummy)
-            {
-                SS2Log.Error("couldnt find lockedreaverdummy client");
-                return;
-            }
-            
-            //dummyBody ??= lockedReaverDummy.GetComponent<CharacterBody>();
             
             hurtBox = capsuleObject.AddComponent<HurtBox>();
             hurtBox.healthComponent = dummyBody.healthComponent;
@@ -72,28 +49,15 @@ namespace Starstorm2.Components.Chirr
 
             dummyBody.mainHurtBox = hurtBox;
             HG.ArrayUtils.ArrayAppend(ref dummyBody.hurtBoxGroup.hurtBoxes, hurtBox);
-        }
-
-        public void OnEnable()
-        {
-            instances.Add(this);
-            ChirrFriendOrb.FriendOrbLand += befriendedBody;
+            
+            ChirrFriendOrb.FriendOrbLand += BefriendedBody;
         }
         
-        private void befriendedBody(ChirrFriendTracker tracker, CharacterBody body)
+        private void BefriendedBody(ChirrFriendTracker tracker, CharacterBody body)
         {
             if (body.baseNameToken != RoR2Content.BodyPrefabs.NullifierBody.baseNameToken) return;
-
-            chirrFriendTracker = tracker;
-            SS2Log.Debug("befriended void reaver body !!");
-            hurtBox.enabled = false;
-            Animator reaverAnimator = gameObject.GetComponent<Animator>();
-            reaverAnimator.runtimeAnimatorController = SS2Assets.LoadAsset<RuntimeAnimatorController>("ReaverFreedom", SS2Bundle.Chirr);
-            
-            Util.PlaySound("Play_nullifier_death_vortex_loop", gameObject);
-            EffectManager.SimpleEffect(SS2Assets.LoadAsset<GameObject>("ReaverFreedomPreExplosion", SS2Bundle.Chirr), capsuleObject.transform.position, Util.QuaternionSafeLookRotation(Vector3.up), transmit: false);
-
-            freedom = true;
+            SS2Log.Debug("landed network ? " + NetworkServer.active);
+            BefriendLockedReaverNetwork.instance.CmdCallReaverUnlocked(tracker.characterBody);
         }
 
         public void FixedUpdate()
@@ -102,30 +66,31 @@ namespace Starstorm2.Components.Chirr
             
             timer += Time.fixedDeltaTime;
             if (timer < 3f) return;
-            freedom = false;
+            
+            frozenReaver.transform.parent.gameObject.SetActive(false);
+            gameObject.SetActive(false);
             
             EffectManager.SpawnEffect(EffectCatalog.FindEffectIndex("NullifierDeathBombExplosion"), new EffectData()
             {
                 origin = gameObject.transform.position,
             }, false);
-            
+            EffectManager.SimpleEffect(SS2Assets.LoadAsset<GameObject>("ShopkeeperKickFromShopExplosion", SS2Bundle.Chirr), 
+                base.transform.position, 
+                Util.QuaternionSafeLookRotation(Vector3.up),
+                transmit: false);
             Util.PlaySound("Stop_nullifier_death_vortex_loop", gameObject);
             
-            gameObject.transform.parent.gameObject.SetActive(false);
-
             if (!chirrFriendTracker.characterBody.master.TryGetComponent(out BefriendLockedReaverMission missionController))
             {
                 missionController = chirrFriendTracker.characterBody.master.gameObject.AddComponent<BefriendLockedReaverMission>();
             }
             missionController.FreedomSpawn(gameObject.transform.position, "NullifierAllyMaster");
-            
-            EffectManager.SimpleEffect(SS2Assets.LoadAsset<GameObject>("ShopkeeperKickFromShopExplosion", SS2Bundle.Chirr), base.transform.position, Util.QuaternionSafeLookRotation(Vector3.up), transmit: false);
         }
 
-        public void OnDisable()
+        public void OnDestroy()
         {
             instances.Remove(this);
-            ChirrFriendOrb.FriendOrbLand -= befriendedBody;
+            ChirrFriendOrb.FriendOrbLand -= BefriendedBody;
         }
     }
 }

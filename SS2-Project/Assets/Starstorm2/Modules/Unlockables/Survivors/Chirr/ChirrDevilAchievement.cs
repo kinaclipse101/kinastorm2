@@ -1,9 +1,11 @@
 ﻿using System.Linq;
+using R2API;
 using RoR2;
 using RoR2.Achievements;
 using UnityEngine;
 using SS2.Components;
 using Starstorm2.Components.Chirr;
+using UnityEngine.Networking;
 
 namespace SS2.Unlocks.Chirr
 {
@@ -15,9 +17,9 @@ namespace SS2.Unlocks.Chirr
         {
             base.OnInstall();
             active = true;
-            BefriendAltarController.grant += ListenForAltarDeath;
+            BefriendAltarNetwork.grantAchievement += ListenForAltarDeath;
         }
-
+        
         public override void OnBodyRequirementMet()
         {
             base.OnBodyRequirementMet();
@@ -31,6 +33,7 @@ namespace SS2.Unlocks.Chirr
 
         private void ListenForAltarDeath(CharacterBody characterBody)
         {
+            SS2Log.Debug("hit ! body " + characterBody);
             if(localUser.cachedBody == characterBody)
                 Grant();
         }
@@ -39,7 +42,7 @@ namespace SS2.Unlocks.Chirr
         {
             base.OnUninstall();
             active = false;
-            BefriendAltarController.grant -= ListenForAltarDeath;
+            BefriendAltarNetwork.grantAchievement -= ListenForAltarDeath;
         }
         
         public override BodyIndex LookUpRequiredBodyIndex()
@@ -53,32 +56,20 @@ namespace SS2.Unlocks.Chirr
             {
                 base.OnInstall();
                 Stage.onServerStageBegin += StageOnServerStageBegin;
-                ChirrFriendOrb.FriendOrbLand += befriendedBody;
             }
 
             private void StageOnServerStageBegin(Stage stage)
             {
                 if (stage.sceneDef.baseSceneName != "foggyswamp") return;
-
-                GameObject skeletonObject = GameObject.Find("HOLDER: Hidden Altar Stuff/AltarCenter/AltarSkeletonBody");
-                skeletonObject.GetComponent<GameObjectUnlockableFilter>().active = false;
-                skeletonObject.SetActive(true);
+                if (BefriendAltarNetwork.instance) return;
+                GameObject networkDevil = Object.Instantiate(SS2Assets.LoadAsset<GameObject>("NetworkAltarUnlock", SS2Bundle.Chirr));
+                NetworkServer.Spawn(networkDevil);
             }
             
-            private void befriendedBody(ChirrFriendTracker tracker, CharacterBody body)
-            {
-                if (body.baseNameToken != RoR2Content.BodyPrefabs.AltarSkeletonBody.baseNameToken) return;
-            
-                BefriendAltarController bac = body.gameObject.AddComponent<BefriendAltarController>();
-                bac.chirrTracker = tracker;
-                bac.Befriend();
-            }
-
             public override void OnUninstall()
             {
                 base.OnUninstall();
                 Stage.onServerStageBegin -= StageOnServerStageBegin;
-                ChirrFriendOrb.FriendOrbLand -= befriendedBody;
             }
         }
         
@@ -97,7 +88,7 @@ namespace SS2.Unlocks.Chirr
             HurtBox[] hurtBoxes = bullseyeSearch.GetResults().ToArray();
             foreach(HurtBox hurtBox in hurtBoxes)
             {
-                if(hurtBox.healthComponent.body.baseNameToken != "ALTARSKELETON_BODY_NAME") continue;
+                if(!hurtBox.healthComponent.body.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag)) continue;
 
                 return hurtBox;
             }

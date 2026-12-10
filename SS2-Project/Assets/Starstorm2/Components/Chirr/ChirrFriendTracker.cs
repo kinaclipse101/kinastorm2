@@ -140,6 +140,8 @@ namespace SS2.Components
                 {
 					Ray aimRay = new Ray(this.inputBank.aimOrigin, this.inputBank.aimDirection);
 					SearchForTarget(aimRay);
+					
+					//for the devil achievement nk altar is on neutral team so the team filter casts it out .,,. #edge case .,,,.
 					if (ChirrDevilAchievement.active)
 					{
 						HurtBox altar = ChirrDevilAchievement.SearchForSkeletonAltar(aimRay, search);

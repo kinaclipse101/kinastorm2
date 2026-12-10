@@ -20,7 +20,6 @@ namespace Starstorm2.Components.Chirr
         public float timer;
         private RotateAroundAxis lightRotater;
         private Light light;
-        public static Action<CharacterBody> grant;
                 
         public void OnEnable()
         {
@@ -85,7 +84,7 @@ namespace Starstorm2.Components.Chirr
         {
             Util.PlaySound("Play_elite_haunt_spawn", altarCenter);
             Util.PlaySound("Play_item_lunar_use_utilityReplacement_end", altarCenter);
-            grant.Invoke(chirrTracker.characterBody);
+            BefriendAltarNetwork.instance.chirrBefriended = chirrTracker.characterBody.gameObject;
         }
     }
 }

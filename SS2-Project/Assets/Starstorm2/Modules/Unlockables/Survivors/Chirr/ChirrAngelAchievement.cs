@@ -13,9 +13,19 @@ namespace SS2.Unlocks.Chirr
         {
             base.OnInstall();
             ChirrFriendOrb.ConvertBehavior.Befriend += BefriendedBody;
+        }
+        
+        public override void OnBodyRequirementMet()
+        {
+            base.OnBodyRequirementMet();
             localUser.onMasterChanged += LocalUserOnonMasterChanged;
         }
-
+        public override void OnBodyRequirementBroken()
+        {
+            base.OnBodyRequirementBroken();
+            localUser.onMasterChanged -= LocalUserOnonMasterChanged;
+        }
+        
         private void LocalUserOnonMasterChanged()
         {
             befriendedIndexes.Clear();
@@ -23,7 +33,7 @@ namespace SS2.Unlocks.Chirr
 
         private void BefriendedBody(ChirrFriendOrb.ConvertBehavior convertBehavior, CharacterBody friendBody)
         {
-            if (convertBehavior.chirrFriendTracker.characterBody != localUser.cachedBody) return;
+            if (convertBehavior.chirrFriendTracker.characterBody != localUser?.cachedBody) return;
 
             if (!befriendedIndexes.Contains(friendBody.bodyIndex))
                 befriendedIndexes.Add(friendBody.bodyIndex);
@@ -36,7 +46,6 @@ namespace SS2.Unlocks.Chirr
         {
             base.OnUninstall();
             ChirrFriendOrb.ConvertBehavior.Befriend -= BefriendedBody;
-            localUser.onMasterChanged -= LocalUserOnonMasterChanged;
         }
 
         public override BodyIndex LookUpRequiredBodyIndex()

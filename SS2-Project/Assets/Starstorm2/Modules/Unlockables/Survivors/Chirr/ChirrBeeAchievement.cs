@@ -1,4 +1,5 @@
-﻿using RoR2;
+﻿using HG;
+using RoR2;
 using RoR2.Achievements;
 
 namespace SS2.Unlocks.Chirr
@@ -19,11 +20,10 @@ namespace SS2.Unlocks.Chirr
 
         private void LocalUserOnonMasterChanged()
         {
-            if(meetsBodyRequirement)
+            if (meetsBodyRequirement && localUser?.cachedMaster.AsValidOrNull()?.minionOwnership.AsValidOrNull())
+            {
                 localUser.cachedMaster.minionOwnership.onMinionDiscovered += MinionOwnershipOnonMinionDiscovered;
-            else
-                localUser.cachedMaster.minionOwnership.onMinionDiscovered -= MinionOwnershipOnonMinionDiscovered;
-            
+            }
         }
 
         private void MinionOwnershipOnonMinionDiscovered(CharacterMaster obj)
