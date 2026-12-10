@@ -13,6 +13,7 @@ using static R2API.DamageAPI;
 using R2API;
 using RoR2.ContentManagement;
 using SS2.Items;
+using SS2.Unlocks.Chirr;
 
 namespace SS2.Survivors
 {
@@ -54,7 +55,7 @@ namespace SS2.Survivors
             {
                 On.RoR2.UI.MainMenu.BaseMainMenuScreen.OnEnter += HiChirrHiiiiii;
             }
-
+            
             Stage.onStageStartGlobal += FixGoolakeRaycasts;
 
             ModifyPrefab();
@@ -82,7 +83,16 @@ namespace SS2.Survivors
             BuffDef friendBuffDefDemon = AssetCollection.FindAsset<BuffDef>("BuffChirrFriendDemon");
             BuffOverlays.AddBuffOverlay(friendBuffDefDemon, _matFriendOverlayDemon);
             ChirrFriendHelper.BodyBehavior.skinBuffReplacements.Add("SS2_SKIN_CHIRR_DEMON", friendBuffDefDemon);
-        }    
+        }
+
+        public override void ModifyContentPack(ContentPack contentPack)
+        {
+            base.ModifyContentPack(contentPack);
+            
+            //her drowned achievement clones a fake void reaver for its hitbox and the void reaver implosion to be smaller .., 
+            // both need to be added as network object and projectile !! 
+            ChirrDrownedAchievement.SetupAchievementPrefabs(contentPack);
+        }
 
         private void ModifyPrefab()
         {

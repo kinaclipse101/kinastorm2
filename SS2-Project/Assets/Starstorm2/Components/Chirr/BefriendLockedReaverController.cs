@@ -30,27 +30,10 @@ namespace Starstorm2.Components.Chirr
             dummyBody.modelLocator.modelTransform.gameObject.SetActive(false);
             frozenReaver = GameObject.Find(pathTarget);
             dummyBody.transform.position = frozenReaver.transform.position;
-
-            //bullseye thing only takes into account the transform not the actual collider itself .,., 
-            capsuleObject = new GameObject("chirrIndicatorGrabber");
-            capsuleObject.transform.SetParent(frozenReaver.transform, false);
-            capsuleObject.transform.localPosition = new Vector3(0f, 5f, 0f);
-            
-            capsuleCollider = capsuleObject.AddComponent<CapsuleCollider>();
-            capsuleCollider.radius = 2.72f;
-            capsuleCollider.height = 2.72f;
-            
-            hurtBox = capsuleObject.AddComponent<HurtBox>();
-            hurtBox.healthComponent = dummyBody.healthComponent;
-            hurtBox.isBullseye = true;
-            hurtBox.teamIndex = TeamIndex.Monster;
-            hurtBox.enabled = false;
-            hurtBox.enabled = true;
-
             dummyBody.mainHurtBox = hurtBox;
             HG.ArrayUtils.ArrayAppend(ref dummyBody.hurtBoxGroup.hurtBoxes, hurtBox);
-            
-            ChirrFriendOrb.FriendOrbLand += BefriendedBody;
+    
+            ChirrFriendOrb.FriendOrbLandServer += BefriendedBody;
         }
         
         private void BefriendedBody(ChirrFriendTracker tracker, CharacterBody body)
@@ -90,7 +73,7 @@ namespace Starstorm2.Components.Chirr
         public void OnDestroy()
         {
             instances.Remove(this);
-            ChirrFriendOrb.FriendOrbLand -= BefriendedBody;
+            ChirrFriendOrb.FriendOrbLandServer -= BefriendedBody;
         }
     }
 }

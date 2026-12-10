@@ -3,6 +3,7 @@ using System;
 using RoR2;
 using UnityEngine.Networking;
 using RoR2.Orbs;
+using SS2;
 using SS2.Components;
 
 namespace EntityStates.Chirr
@@ -70,11 +71,13 @@ namespace EntityStates.Chirr
             //Util.PlaySound()
             //Animation??
             //EffectManager.SimpleMuzzleFlash(muzzleEffectPrefab, base.gameObject, this.muzzleName, true);
+            SS2Log.Debug("shot 22313!!");
             AddRecoil(-1f * recoilAmplitude, -1.5f * recoilAmplitude, -0.25f * recoilAmplitude, 0.25f * recoilAmplitude);
             base.characterBody.AddSpreadBloom(bloom);
             Transform muzzleTransform = base.FindModelChild("Mouth");
             if(NetworkServer.active)
             {
+                SS2Log.Debug("shot !!");
                 OrbManager.instance.AddOrb(new ChirrFriendOrb { 
                     attacker = base.gameObject,
                     target = this.target,

@@ -9,7 +9,7 @@ namespace SS2.Components
 {
     public class ChirrFriendOrb : GenericDamageOrb
     {
-        public static Action<ChirrFriendTracker, CharacterBody> FriendOrbLand; 
+        public static Action<ChirrFriendTracker, CharacterBody> FriendOrbLandServer; 
         public ChirrFriendTracker tracker;
         public float buffDuration = 8f;
         public float convertHealthFraction = 0.5f;
@@ -31,7 +31,7 @@ namespace SS2.Components
 
             if(this.tracker && this.tracker.friendOwnership)
             {
-                FriendOrbLand?.Invoke(tracker, target.healthComponent.body);
+                FriendOrbLandServer?.Invoke(tracker, target.healthComponent.body);
                 //achievement bodies usually only want the initial orb strike and do special logic .,., .,
                 if (target.healthComponent.body.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag))
                     return;

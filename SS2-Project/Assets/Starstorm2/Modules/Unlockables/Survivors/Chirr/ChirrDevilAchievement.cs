@@ -2,6 +2,7 @@
 using R2API;
 using RoR2;
 using RoR2.Achievements;
+using RoR2.ContentManagement;
 using UnityEngine;
 using SS2.Components;
 using Starstorm2.Components.Chirr;
@@ -62,6 +63,7 @@ namespace SS2.Unlocks.Chirr
             {
                 if (stage.sceneDef.baseSceneName != "foggyswamp") return;
                 if (BefriendAltarNetwork.instance) return;
+                SS2Log.Debug("netspawning devil ,.,");
                 GameObject networkDevil = Object.Instantiate(SS2Assets.LoadAsset<GameObject>("NetworkAltarUnlock", SS2Bundle.Chirr));
                 NetworkServer.Spawn(networkDevil);
             }
@@ -72,7 +74,7 @@ namespace SS2.Unlocks.Chirr
                 Stage.onServerStageBegin -= StageOnServerStageBegin;
             }
         }
-        
+
         public static HurtBox SearchForSkeletonAltar(Ray aimRay, BullseyeSearch bullseyeSearch)
         {
             TeamMask filter = TeamMask.none;
