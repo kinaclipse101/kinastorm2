@@ -1,19 +1,9 @@
-using System;
-using Mono.Cecil.Cil;
-using MonoMod.Cil;
-using MSU;
-using On.EntityStates.NullifierMonster;
-using R2API;
 using RoR2;
-using RoR2.Projectile;
-using RoR2.UI;
 using SS2;
 using SS2.Components;
 using SS2.Unlocks.Chirr;
 using UnityEngine;
-using UnityEngine.AddressableAssets;
 using UnityEngine.Networking;
-using Object = UnityEngine.Object;
 
 namespace Starstorm2.Components.Chirr
 {
@@ -38,6 +28,23 @@ namespace Starstorm2.Components.Chirr
             GameObject lockedReaver4 = GameObject.Find("HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier (4)");
             if(lockedReaver4)
                 lockedReaver4.SetActive(false);
+            
+            DontDestroyOnLoad(gameObject);
+            
+            NetworkServer.Spawn(Instantiate(ChirrDrownedAchievement.lockedReaverDummyPrefab));
+            NetworkServer.Spawn(Instantiate(ChirrDrownedAchievement.lockedReaverDummy2Prefab));
+
+            Run.onRunDestroyGlobal += run =>
+            {
+                Destroy(gameObject);
+            };
+        }
+
+        [ClientRpc]
+        public void RpcReaverDontDestroyOnLoad(GameObject master)
+        {
+            BefriendLockedReaverMission.instance.friends.Add(master.GetComponent<CharacterMaster>());
+            DontDestroyOnLoad(master);
         }
 
         [ClientRpc]

@@ -74,7 +74,9 @@ namespace Starstorm2.Components.Chirr
             {
                 missionController = chirrFriendTracker.characterBody.master.gameObject.AddComponent<BefriendLockedReaverMission>();
             }
-            missionController.FreedomSpawn(gameObject.transform.position, "RoR2/Base/Nullifier/cscNullifierAlly.asset");
+            CharacterMaster master = missionController.FreedomSpawn(gameObject.transform.position, "RoR2/Base/Nullifier/cscNullifierAlly.asset");
+            if (NetworkServer.active)
+                BefriendLockedReaverNetwork.instance.RpcReaverDontDestroyOnLoad(master.gameObject);
         }
 
         public void OnDestroy()

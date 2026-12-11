@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using EntityStates;
 using HG;
+using IL.EntityStates.NullifierMonster;
 using Mono.Cecil.Cil;
 using MonoMod.Cil;
 using R2API;
@@ -26,6 +28,7 @@ namespace Starstorm2.Components.Chirr
         public bool stopTracking;
         public bool failed;
         public static Action<CharacterMaster> grant;
+        private static int batteryCount;
         
         public void OnEnable()
         {
@@ -40,11 +43,34 @@ namespace Starstorm2.Components.Chirr
             if(chirrFriendController.currentFriend.master.AsValidOrNull())
                 chirrFriendController.RemoveFriend(chirrFriendController.currentFriend.master);
             
-            // i know hooks mid run are bad stinky no good but its either apply them now or apply them always even when the achievement is inactive ,..,
-            On.RoR2.VoidStageMissionController.OnBatteryActivated += VoidStageMissionControllerOnOnBatteryActivated;
+            // i know hooks mid run are bad stinky no good but its either apply them once ever for the player 
+            // to get the achievement or apply them always even when the achievement is inactive ,..,
+            On.EntityStates.DeepVoidPortalBattery.Charged.OnEnter += ChargedOnOnEnter;
             On.RoR2.HealthComponent.TakeDamageProcess += HealthComponentOnTakeDamageProcess;
-            IL.EntityStates.NullifierMonster.DeathState.OnEnter += DeathStateOnOnEnter;
-            IL.EntityStates.NullifierMonster.DeathState.FixedUpdate += DeathStateOnOnExit;
+            DeathState.OnEnter += DeathStateOnOnEnter;
+            DeathState.FixedUpdate += DeathStateOnOnExit;
+        }
+
+        private void ChargedOnOnEnter(On.EntityStates.DeepVoidPortalBattery.Charged.orig_OnEnter orig, EntityStates.DeepVoidPortalBattery.Charged self)
+        {
+            orig(self);
+
+            //VoidStageMissionController.instance is server side but i dont want to network ittt ,.,.,.
+            batteryCount++;
+            SS2Log.Debug($"activated {batteryCount} spawned {VoidStageMissionController.instance._numBatteriesSpawned}");
+            if (batteryCount < VoidStageMissionController.instance._numBatteriesSpawned) return;
+            
+            instance.stopTracking = true;
+            instance.winState?.Invoke(true);
+            grant?.Invoke(instance.chirrMaster);
+            ObjectivePanelController.collectObjectiveSources -= instance.OnCollectObjectiveSources;
+
+            if (!NetworkServer.active) return;
+            
+            foreach (CharacterMaster friend in instance.friends.ToArray())
+            {
+                friend.AsValidOrNull()?.TrueKill();
+            }
         }
 
         public void OnDisable()
@@ -54,10 +80,10 @@ namespace Starstorm2.Components.Chirr
             Inventory.onServerItemGiven -= ShareNewItem;
             ObjectivePanelController.collectObjectiveSources -= OnCollectObjectiveSources;
             
-            On.RoR2.VoidStageMissionController.OnBatteryActivated -= VoidStageMissionControllerOnOnBatteryActivated;
+            On.EntityStates.DeepVoidPortalBattery.Charged.OnEnter -= ChargedOnOnEnter;
             On.RoR2.HealthComponent.TakeDamageProcess -= HealthComponentOnTakeDamageProcess;
-            IL.EntityStates.NullifierMonster.DeathState.OnEnter -= DeathStateOnOnEnter;
-            IL.EntityStates.NullifierMonster.DeathState.FixedUpdate -= DeathStateOnOnExit;
+            DeathState.OnEnter -= DeathStateOnOnEnter;
+            DeathState.FixedUpdate -= DeathStateOnOnExit;
         }
 
         public void OnCollectObjectiveSources(CharacterMaster master, List<ObjectivePanelController.ObjectiveSourceDescriptor> objectiveSourcesList)
@@ -134,7 +160,7 @@ namespace Starstorm2.Components.Chirr
             
             foreach (CharacterMaster friend in friends)
             {
-                friend.inventory.GiveItemPermanent(itemIndex, count);
+                friend.AsValidOrNull()?.inventory.GiveItemPermanent(itemIndex, count);
             }
         }
 
@@ -162,7 +188,7 @@ namespace Starstorm2.Components.Chirr
             SS2Log.Warning("death totoally smdf lskmdf sd failed .,.,");
             foreach (CharacterMaster friend in friends.ToArray())
             {
-                friend.TrueKill();
+                friend.AsValidOrNull()?.TrueKill();
                 friends.Remove(friend);
             }
         }
@@ -177,20 +203,15 @@ namespace Starstorm2.Components.Chirr
              */
 
             if (c.TryGotoNext(MoveType.Before,
-                    x => x.MatchCallOrCallvirt<EntityStates.GenericCharacterDeath>(nameof(EntityStates.GenericCharacterDeath.DestroyModel))))
+                    x => x.MatchCallOrCallvirt<GenericCharacterDeath>(nameof(GenericCharacterDeath.DestroyModel))))
             {
                 c.Emit(OpCodes.Ldarg, 0);
-                c.EmitDelegate<Action<EntityStates.NullifierMonster.DeathState>>((state) =>
+                c.EmitDelegate<Action<EntityStates.NullifierMonster.DeathState>>(state =>
                 {
-                    SS2Log.Debug("failed " +  BefriendLockedReaverMission.instance.failed);
-                    SS2Log.Debug("master " +  state.characterBody.master);
-                    SS2Log.Debug("contains " +  BefriendLockedReaverMission.instance.friends.Contains(state.characterBody.master));
-                    
-                    if (NetworkServer.active && 
-                        state.characterBody.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag))
+                    if (NetworkServer.active && state.characterBody.HasModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag))
                     {
                         var position = state.characterBody.corePosition;
-                        var pickup = ChirrDrownedAchievement.rewardDropTable.GeneratePickup(RoR2.Run.instance.treasureRng);
+                        var pickup = ChirrDrownedAchievement.rewardDropTable.GeneratePickup(Run.instance.treasureRng);
                         PickupDropletController.CreatePickupDroplet(new GenericPickupController.CreatePickupInfo
                         {
                             pickup = pickup,
@@ -199,11 +220,13 @@ namespace Starstorm2.Components.Chirr
                         }, position, Vector3.up * 40f);
 
                         //do something other than killing them ,.., maybe upgrade to a void devestator ?.,,. small voidling ?.,,. small voidling .,,. :nikodurr: ,.,.
-                        BefriendLockedReaverMission.instance.friends.Remove(state.characterBody.master);
+                        instance.friends.Remove(state.characterBody.master);
 
-                        CharacterMaster miniCrab = BefriendLockedReaverMission.instance.FreedomSpawn(position, "RoR2/DLC1/VoidMegaCrab/cscVoidMegaCrabAlly.asset");
+                        CharacterMaster miniCrab = instance.FreedomSpawn(position, "RoR2/DLC1/VoidMegaCrab/cscVoidMegaCrabAlly.asset");
                         miniCrab.inventory.GiveItemPermanent(SS2Content.Items.BoostCharacterSize, 30);
                         miniCrab.GetBody().AddTimedBuff(RoR2Content.Buffs.HiddenInvincibility, 4f);
+                        BefriendLockedReaverNetwork.instance.RpcReaverDontDestroyOnLoad(miniCrab.gameObject);
+                        
                         state.characterBody.RemoveModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag);
                     }
                 });
@@ -220,8 +243,8 @@ namespace Starstorm2.Components.Chirr
                 c.Emit(OpCodes.Ldarg, 0);
                 c.EmitDelegate<Func<FireProjectileInfo, EntityStates.NullifierMonster.DeathState, FireProjectileInfo>>((info, state) => 
                 {
-                    if (BefriendLockedReaverMission.instance.failed) return info;
-                    if (!BefriendLockedReaverMission.instance.friends.Contains(state.characterBody.master)) return info;
+                    if (instance.failed) return info;
+                    if (!instance.friends.Contains(state.characterBody.master)) return info;
                     info.projectilePrefab = ChirrDrownedAchievement.shedDeathProjectilePrefab;
                     state.characterBody.AddModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag); // reusing the flag here .,, . master is destroyed as its destroyed .,., 
                     SS2Log.Debug("new prefav " + info.projectilePrefab.name);
@@ -239,7 +262,7 @@ namespace Starstorm2.Components.Chirr
 
         private void HealthComponentOnTakeDamageProcess(On.RoR2.HealthComponent.orig_TakeDamageProcess orig, RoR2.HealthComponent self, DamageInfo damageinfo)
         {
-            if (self.body?.AsValidOrNull()?.master?.AsValidOrNull() && BefriendLockedReaverMission.instance?.friends?.Contains(self.body.master) == true)
+            if (self.body?.AsValidOrNull()?.master?.AsValidOrNull() && instance?.friends?.Contains(self.body.master) == true)
             {
                 if (damageinfo.damageType.damageTypeExtended == DamageTypeExtended.DamageField)
                 {
@@ -249,30 +272,7 @@ namespace Starstorm2.Components.Chirr
             
             orig(self, damageinfo);
         }
-
-        private void VoidStageMissionControllerOnOnBatteryActivated(On.RoR2.VoidStageMissionController.orig_OnBatteryActivated orig, RoR2.VoidStageMissionController self)
-        {
-            orig(self);
-
-            SS2Log.Debug($"activated {self._numBatteriesActivated} spawned {self._numBatteriesSpawned}");
-            if (self._numBatteriesActivated < self._numBatteriesSpawned) return;
-            
-            BefriendLockedReaverMission.instance.stopTracking = true;
-            BefriendLockedReaverMission.instance.winState?.Invoke(true);
-            BefriendLockedReaverMission.grant?.Invoke(BefriendLockedReaverMission.instance.chirrMaster);
-            ObjectivePanelController.collectObjectiveSources -= BefriendLockedReaverMission.instance.OnCollectObjectiveSources;
-
-            if (!NetworkServer.active) return;
-            
-            foreach (CharacterMaster friend in BefriendLockedReaverMission.instance.friends.ToArray())
-            {
-                friend.TrueKill();
-            }
-        }
     }
-    
-    
-
     
     public class ReaverObjectiveTracker : ObjectivePanelController.ObjectiveTracker
     {

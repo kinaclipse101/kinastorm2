@@ -79,15 +79,6 @@ namespace SS2.Unlocks.Chirr
                 
                 GameObject networkReaver = Object.Instantiate(SS2Assets.LoadAsset<GameObject>("NetworkReaverUnlock", SS2Bundle.Chirr));
                 NetworkServer.Spawn(networkReaver);
-                
-                foreach (var pcmc in PlayerCharacterMasterController.instances)
-                {
-                    if (pcmc.master.GetComponent<BefriendLockedReaverMission>() != null)
-                        return;
-                }
-                
-                NetworkServer.Spawn(Object.Instantiate(lockedReaverDummyPrefab));
-                NetworkServer.Spawn(Object.Instantiate(lockedReaverDummy2Prefab));
             }
 
             public override void OnUninstall()
