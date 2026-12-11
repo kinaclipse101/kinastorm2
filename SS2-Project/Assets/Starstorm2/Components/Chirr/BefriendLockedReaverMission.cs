@@ -11,6 +11,7 @@ using SS2;
 using SS2.Components;
 using SS2.Unlocks.Chirr;
 using UnityEngine;
+using UnityEngine.AddressableAssets;
 using UnityEngine.Networking;
 
 namespace Starstorm2.Components.Chirr
@@ -82,20 +83,31 @@ namespace Starstorm2.Components.Chirr
         public CharacterMaster FreedomSpawn(Vector3 position, string masterName)
         {
             if (!NetworkServer.active) return null;
-            
-            GameObject instantiatedMaster = Instantiate(MasterCatalog.FindMasterPrefab(masterName));
-            CharacterMaster master = instantiatedMaster.GetComponent<CharacterMaster>();
-            master.teamIndex = chirrMaster.teamIndex;
-            
-            NetworkServer.Spawn(instantiatedMaster);
+
+            var spawnCard = Addressables.LoadAssetAsync<CharacterSpawnCard>(masterName).WaitForCompletion();
+            var spawnRequest = new DirectorSpawnRequest(
+                spawnCard,
+                new DirectorPlacementRule
+                {
+                    placementMode = DirectorPlacementRule.PlacementMode.Direct,
+                    position = position
+                },
+                RoR2Application.rng
+            );
+            spawnRequest.summonerBodyObject = chirrMaster.GetBody().AsValidOrNull() ? chirrMaster.GetBody().gameObject : null;
+            spawnRequest.teamIndexOverride = TeamIndex.Player;
+            spawnRequest.ignoreTeamMemberLimit = true;
+
+            GameObject masterObj = spawnCard.DoSpawn(position, Quaternion.identity, spawnRequest).spawnedInstance;
+            CharacterMaster master = masterObj.GetComponent<CharacterMaster>();
             
             var bodyPos = chirrMaster.GetBody() ? chirrMaster.GetBody().transform.position : position;
             master.Respawn(position, Quaternion.LookRotation(bodyPos - position, Vector3.up));
             AddFakeFriend(master);
+            
             return master;
         }
-
-
+        
         private void AddFakeFriend(CharacterMaster master)
         {
             friends.Add(master);
@@ -189,7 +201,7 @@ namespace Starstorm2.Components.Chirr
                         //do something other than killing them ,.., maybe upgrade to a void devestator ?.,,. small voidling ?.,,. small voidling .,,. :nikodurr: ,.,.
                         BefriendLockedReaverMission.instance.friends.Remove(state.characterBody.master);
 
-                        CharacterMaster miniCrab = BefriendLockedReaverMission.instance.FreedomSpawn(position, "VoidMegaCrabAllyMaster");
+                        CharacterMaster miniCrab = BefriendLockedReaverMission.instance.FreedomSpawn(position, "RoR2/DLC1/VoidMegaCrab/cscVoidMegaCrabAlly.asset");
                         miniCrab.inventory.GiveItemPermanent(SS2Content.Items.BoostCharacterSize, 30);
                         miniCrab.GetBody().AddTimedBuff(RoR2Content.Buffs.HiddenInvincibility, 4f);
                         state.characterBody.RemoveModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag);

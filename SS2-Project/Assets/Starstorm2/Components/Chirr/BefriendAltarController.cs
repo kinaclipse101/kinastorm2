@@ -28,20 +28,35 @@ namespace Starstorm2.Components.Chirr
             lightRotater = transform.Find("ModelBase/LightSpinner").gameObject.GetComponent<RotateAroundAxis>();
             light = transform.Find("ModelBase/LightSpinner/LightSpinner/Point Light").gameObject.GetComponent<Light>();
             light.gameObject.GetComponent<FlickerLight>().enabled = false;
-            GameObject masterObj = Instantiate(Addressables.LoadAssetAsync<GameObject>("RoR2/Base/Beetle/BeetleMaster.prefab").WaitForCompletion());
-            
-            master = masterObj.GetComponent<CharacterMaster>();
-            master.bodyPrefab = body.gameObject;
-            master.teamIndex = TeamIndex.Player;
-            
-            if(NetworkServer.active)
-                NetworkServer.Spawn(masterObj);
         }
 
         public void Befriend()
         {
             body.teamComponent.teamIndex = TeamIndex.Player;
             body.bodyFlags -= CharacterBody.BodyFlags.Masterless;
+            
+            Util.PlaySound("Play_item_lunar_use_utilityReplacement_start", altarCenter);
+            active = true;
+
+            if (!NetworkServer.active) return;
+            
+            var spawnCard = Addressables.LoadAssetAsync<CharacterSpawnCard>("RoR2/Base/Beetle/cscBeetle.asset").WaitForCompletion();
+            var spawnRequest = new DirectorSpawnRequest(
+                spawnCard,
+                new DirectorPlacementRule
+                {
+                    placementMode = DirectorPlacementRule.PlacementMode.Direct,
+                    position = new Vector3(0, -444444f, 0)
+                },
+                RoR2Application.rng
+            );
+            spawnRequest.summonerBodyObject = chirrTracker.characterBody.gameObject;
+            spawnRequest.teamIndexOverride = TeamIndex.Player;
+            spawnRequest.ignoreTeamMemberLimit = true;
+            GameObject masterObj = spawnCard.DoSpawn(new Vector3(0, -444444f, 0), Quaternion.identity, spawnRequest).spawnedInstance;
+            master = masterObj.GetComponent<CharacterMaster>();
+            master.bodyPrefab = body.gameObject;
+            master.teamIndex = TeamIndex.Player;
             
             master.bodyInstanceObject = body.gameObject;
             body.masterObject = master.gameObject;
@@ -55,13 +70,8 @@ namespace Starstorm2.Components.Chirr
             }
             master.aiComponents = new BaseAI[0];
             
-            Util.PlaySound("Play_item_lunar_use_utilityReplacement_start", altarCenter);
-            active = true;
-
-            if (!NetworkServer.active) return;
-            
             Chat.SendBroadcastChat(new Chat.SimpleChatMessage { baseToken = "SS2_ACHIEVEMENT_CHIRR_DEMON_FOREVERMORE" });
-            master.minionOwnership.SetOwner(chirrTracker.characterBody.master);
+            //master.minionOwnership.SetOwner(chirrTracker.characterBody.master);
             master.inventory.GiveItemPermanent(SS2Content.Items.ChirrFriendHelper);
         }
 
@@ -73,18 +83,26 @@ namespace Starstorm2.Components.Chirr
             light.intensity += Time.deltaTime * 30;
             light.range += Time.deltaTime * 30;
             lightRotater.slowRotationSpeed += Time.deltaTime * 60;
+
+            if (timer < 1.5f) return;
             
-            if (timer > 1.5f)
-            {
-                master.TrueKill();
-            }
+            master.TrueKill();
+            NetworkServer.Destroy(master.gameObject);
+            Destroy(master);
+            Destroy(this);
         }
 
         public void OnDisable()
         {
             Util.PlaySound("Play_elite_haunt_spawn", altarCenter);
             Util.PlaySound("Play_item_lunar_use_utilityReplacement_end", altarCenter);
-            BefriendAltarNetwork.instance.chirrBefriended = chirrTracker.characterBody.gameObject;
+            EffectManager.SpawnEffect(EffectCatalog.FindEffectIndex("BeamSphereExplosion"), new EffectData()
+            {
+                origin = gameObject.transform.position,
+            }, false);
+            
+            if(NetworkServer.active) 
+                BefriendDevilNetwork.instance.RpcRecievedBefriendChirr(chirrTracker.gameObject);
         }
     }
 }

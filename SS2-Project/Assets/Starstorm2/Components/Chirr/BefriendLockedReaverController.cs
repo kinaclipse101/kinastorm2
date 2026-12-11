@@ -16,7 +16,6 @@ namespace Starstorm2.Components.Chirr
         public string pathTarget;
         public HurtBox hurtBox;
         public CharacterBody dummyBody;
-        public CapsuleCollider capsuleCollider;
 
         public ChirrFriendTracker chirrFriendTracker;
         public bool freedom;
@@ -26,12 +25,19 @@ namespace Starstorm2.Components.Chirr
         public void Start()
         {
             instances.Add(this);
+            
             dummyBody = GetComponent<CharacterBody>();
             dummyBody.modelLocator.modelTransform.gameObject.SetActive(false);
             frozenReaver = GameObject.Find(pathTarget);
-            dummyBody.transform.position = frozenReaver.transform.position;
+            dummyBody.transform.position = new Vector3(frozenReaver.transform.position.x, frozenReaver.transform.position.y + 5f, frozenReaver.transform.position.z);
+            
             dummyBody.mainHurtBox = hurtBox;
+            dummyBody.hurtBoxGroup.mainHurtBox = hurtBox;
+            hurtBox.healthComponent = dummyBody.healthComponent;
             HG.ArrayUtils.ArrayAppend(ref dummyBody.hurtBoxGroup.hurtBoxes, hurtBox);
+            hurtBox.teamIndex = TeamIndex.Monster;
+            hurtBox.enabled = false;
+            hurtBox.enabled = true; // rerun onenabled .,. ,doesnt work otherwise <3 ,,.
     
             ChirrFriendOrb.FriendOrbLandServer += BefriendedBody;
         }
@@ -40,7 +46,7 @@ namespace Starstorm2.Components.Chirr
         {
             if (body.baseNameToken != RoR2Content.BodyPrefabs.NullifierBody.baseNameToken) return;
             SS2Log.Debug("landed network ? " + NetworkServer.active);
-            BefriendLockedReaverNetwork.instance.CmdCallReaverUnlocked(tracker.characterBody);
+            BefriendLockedReaverNetwork.instance.RpcReaverUnlocked(tracker.gameObject);
         }
 
         public void FixedUpdate()
@@ -61,13 +67,14 @@ namespace Starstorm2.Components.Chirr
                 base.transform.position, 
                 Util.QuaternionSafeLookRotation(Vector3.up),
                 transmit: false);
-            Util.PlaySound("Stop_nullifier_death_vortex_loop", gameObject);
+            if(pathTarget == "HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier/mdlNullifier")
+                Util.PlaySound("Stop_nullifier_death_vortex_loop", gameObject);
             
             if (!chirrFriendTracker.characterBody.master.TryGetComponent(out BefriendLockedReaverMission missionController))
             {
                 missionController = chirrFriendTracker.characterBody.master.gameObject.AddComponent<BefriendLockedReaverMission>();
             }
-            missionController.FreedomSpawn(gameObject.transform.position, "NullifierAllyMaster");
+            missionController.FreedomSpawn(gameObject.transform.position, "RoR2/Base/Nullifier/cscNullifierAlly.asset");
         }
 
         public void OnDestroy()

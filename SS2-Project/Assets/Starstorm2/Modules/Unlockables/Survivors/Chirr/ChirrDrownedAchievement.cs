@@ -116,7 +116,7 @@ namespace SS2.Unlocks.Chirr
                 var controller = shedDeathProjectilePrefab.GetComponent<ProjectileController>();
                 Addressables.LoadAssetAsync<GameObject>(controller.ghostPrefabAddress.AssetGUID).Completed += handleGhost =>
                     {
-                        controller.ghostPrefab = handleGhost.Result.InstantiateClone("DeathBombExplosionGhostSmall", true);
+                        controller.ghostPrefab = handleGhost.Result.InstantiateClone("DeathBombExplosionGhostSmall", false);
                         controller.ghostPrefab.transform.localScale *= 0.4f;
                         controller.ghostPrefabAddress = new AssetReferenceGameObject(string.Empty);
                     };
@@ -151,23 +151,19 @@ namespace SS2.Unlocks.Chirr
                 var controller = prefab.AddComponent<BefriendLockedReaverController>();
                 controller.pathTarget = path;
                 
-                GameObject capsuleObject = new GameObject("chirrIndicatorGrabber");
-                capsuleObject.transform.SetParent(prefab.transform, false);
-                capsuleObject.transform.localPosition = new Vector3(0f, 5f, 0f);
+                //GameObject capsuleObject = new GameObject("chirrIndicatorGrabber");
+                //capsuleObject.transform.SetParent(prefab.transform, false);
+                //capsuleObject.transform.localPosition = new Vector3(0f, 5f, 0f);
             
-                var capsuleCollider = capsuleObject.AddComponent<CapsuleCollider>();
+                var capsuleCollider = prefab.AddComponent<CapsuleCollider>();
                 capsuleCollider.radius = 2.72f;
                 capsuleCollider.height = 2.72f;
             
-                var hurtBox = capsuleObject.AddComponent<HurtBox>();
-                hurtBox.healthComponent = dummyBody.healthComponent;
+                var hurtBox = prefab.AddComponent<HurtBox>();
                 hurtBox.isBullseye = true;
                 hurtBox.teamIndex = TeamIndex.Monster;
-                hurtBox.enabled = false;
-                hurtBox.enabled = true; // rerun onenabled .,. ,doesnt work otherwise <3 ,,.
                 
-                controller.capsuleCollider = capsuleCollider;
-                controller.capsuleObject = capsuleObject;
+                controller.capsuleObject = prefab;
                 controller.hurtBox = hurtBox;
             }
         }

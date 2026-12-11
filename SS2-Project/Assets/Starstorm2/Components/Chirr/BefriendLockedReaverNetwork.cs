@@ -40,14 +40,8 @@ namespace Starstorm2.Components.Chirr
                 lockedReaver4.SetActive(false);
         }
 
-        [Command]
-        public void CmdCallReaverUnlocked(CharacterBody body)
-        {
-            RpcReaverUnlocked(body);
-        }
-
         [ClientRpc]
-        public void RpcReaverUnlocked(CharacterBody body)
+        public void RpcReaverUnlocked(GameObject body)
         {
             var tracker = body.GetComponent<ChirrFriendTracker>();
             foreach (var controller in BefriendLockedReaverController.instances)
@@ -59,7 +53,8 @@ namespace Starstorm2.Components.Chirr
                 Animator reaverAnimator = controller.frozenReaver.GetComponent<Animator>();
                 reaverAnimator.runtimeAnimatorController = ChirrDrownedAchievement.reaverFreedom;
                 
-                Util.PlaySound("Play_nullifier_death_vortex_loop", controller.frozenReaver);
+                if(controller.pathTarget == "HOLDER: Starting Cave/HOLDER: Arena Entrance/LockedNullifier/mdlNullifier")
+                    Util.PlaySound("Play_nullifier_death_vortex_loop", controller.frozenReaver);
                 EffectManager.SimpleEffect(SS2Assets.LoadAsset<GameObject>("ReaverFreedomPreExplosion", SS2Bundle.Chirr), controller.capsuleObject.transform.position, Util.QuaternionSafeLookRotation(Vector3.up), transmit: false);
 
                 controller.freedom = true;

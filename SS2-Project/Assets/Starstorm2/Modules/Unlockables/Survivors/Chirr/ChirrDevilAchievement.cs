@@ -18,7 +18,7 @@ namespace SS2.Unlocks.Chirr
         {
             base.OnInstall();
             active = true;
-            BefriendAltarNetwork.grantAchievement += ListenForAltarDeath;
+            BefriendDevilNetwork.grantAchievement += ListenForAltarDeath;
         }
         
         public override void OnBodyRequirementMet()
@@ -43,7 +43,7 @@ namespace SS2.Unlocks.Chirr
         {
             base.OnUninstall();
             active = false;
-            BefriendAltarNetwork.grantAchievement -= ListenForAltarDeath;
+            BefriendDevilNetwork.grantAchievement -= ListenForAltarDeath;
         }
         
         public override BodyIndex LookUpRequiredBodyIndex()
@@ -62,9 +62,9 @@ namespace SS2.Unlocks.Chirr
             private void StageOnServerStageBegin(Stage stage)
             {
                 if (stage.sceneDef.baseSceneName != "foggyswamp") return;
-                if (BefriendAltarNetwork.instance) return;
+                if (BefriendDevilNetwork.instance) return;
                 SS2Log.Debug("netspawning devil ,.,");
-                GameObject networkDevil = Object.Instantiate(SS2Assets.LoadAsset<GameObject>("NetworkAltarUnlock", SS2Bundle.Chirr));
+                GameObject networkDevil = Object.Instantiate(SS2Assets.LoadAsset<GameObject>("NetworkDevilAchievement", SS2Bundle.Chirr));
                 NetworkServer.Spawn(networkDevil);
             }
             

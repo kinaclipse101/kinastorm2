@@ -71,7 +71,7 @@ namespace EntityStates.Chirr
             //Util.PlaySound()
             //Animation??
             //EffectManager.SimpleMuzzleFlash(muzzleEffectPrefab, base.gameObject, this.muzzleName, true);
-            SS2Log.Debug("shot 22313!!");
+            SS2Log.Debug("shot 22313!! target = " + target);
             AddRecoil(-1f * recoilAmplitude, -1.5f * recoilAmplitude, -0.25f * recoilAmplitude, 0.25f * recoilAmplitude);
             base.characterBody.AddSpreadBloom(bloom);
             Transform muzzleTransform = base.FindModelChild("Mouth");

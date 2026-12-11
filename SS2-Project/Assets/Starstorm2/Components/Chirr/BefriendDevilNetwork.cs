@@ -9,18 +9,12 @@ using UnityEngine.Networking;
 
 namespace Starstorm2.Components.Chirr
 {
-    public class BefriendAltarNetwork : NetworkBehaviour
+    public class BefriendDevilNetwork : NetworkBehaviour
     {
-        [SyncVar(hook = nameof(RecievedBefriendChirr))] public GameObject chirrBefriended;
-        public static BefriendAltarNetwork instance;
+        public static BefriendDevilNetwork instance;
         public static Action<CharacterBody> grantAchievement;
         private GameObject skeletonObject;
 
-        public void RecievedBefriendChirr(GameObject chirrBefriendedNew)
-        {
-            grantAchievement?.Invoke(chirrBefriended.GetComponent<CharacterBody>());
-        }
-        
         public void OnEnable()
         {
             instance = this;
@@ -39,13 +33,20 @@ namespace Starstorm2.Components.Chirr
             SS2Log.Debug("sdg dgfd fgd gf");
             if (body.baseNameToken != RoR2Content.BodyPrefabs.AltarSkeletonBody.baseNameToken) return;
             
+            SS2Log.Debug("sending out rpc .,.,");
             RpcAddAltarController(tracker.gameObject);
+        }
+        
+        [ClientRpc]
+        public void RpcRecievedBefriendChirr(GameObject chirrBefriendedNew)
+        {
+            grantAchievement?.Invoke(chirrBefriendedNew.GetComponent<CharacterBody>());
         }
 
         [ClientRpc]
         private void RpcAddAltarController(GameObject body)
         {
-            SS2Log.Debug("added rp kdsf jfnkjdnf k");
+            SS2Log.Debug("recieved rpc .,");
             BefriendAltarController bac = skeletonObject.AddComponent<BefriendAltarController>();
             bac.chirrTracker = body.GetComponent<ChirrFriendTracker>();
             bac.Befriend();
