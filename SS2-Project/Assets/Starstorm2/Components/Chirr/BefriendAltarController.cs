@@ -85,11 +85,13 @@ namespace Starstorm2.Components.Chirr
             lightRotater.slowRotationSpeed += Time.deltaTime * 60;
 
             if (timer < 1.5f) return;
+
+            Destroy(this);
             
+            if (!NetworkServer.active) return;
             master.TrueKill();
             NetworkServer.Destroy(master.gameObject);
             Destroy(master);
-            Destroy(this);
         }
 
         public void OnDisable()

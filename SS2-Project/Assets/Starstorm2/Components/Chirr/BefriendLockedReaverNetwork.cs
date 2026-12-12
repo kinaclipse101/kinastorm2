@@ -34,10 +34,12 @@ namespace Starstorm2.Components.Chirr
             NetworkServer.Spawn(Instantiate(ChirrDrownedAchievement.lockedReaverDummyPrefab));
             NetworkServer.Spawn(Instantiate(ChirrDrownedAchievement.lockedReaverDummy2Prefab));
 
-            Run.onRunDestroyGlobal += run =>
-            {
-                Destroy(gameObject);
-            };
+            Run.onRunDestroyGlobal += DestroyOnRunEnd;
+        }
+
+        private void DestroyOnRunEnd(Run obj)
+        {
+            Destroy(gameObject);
         }
 
         [ClientRpc]
@@ -71,6 +73,7 @@ namespace Starstorm2.Components.Chirr
         private void OnDisable()
         {
             instance = null;
+            Run.onRunDestroyGlobal -= DestroyOnRunEnd;
         }
     }
 }

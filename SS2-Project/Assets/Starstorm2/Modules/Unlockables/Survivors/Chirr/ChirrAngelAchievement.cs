@@ -1,7 +1,9 @@
 ﻿using System.Collections.Generic;
+using HG;
 using RoR2;
 using RoR2.Achievements;
 using SS2.Components;
+using UnityEngine;
 
 namespace SS2.Unlocks.Chirr
 {
@@ -12,18 +14,9 @@ namespace SS2.Unlocks.Chirr
         public override void OnInstall()
         {
             base.OnInstall();
-            ChirrFriendOrb.ConvertBehavior.Befriend += BefriendedBody;
-        }
-        
-        public override void OnBodyRequirementMet()
-        {
-            base.OnBodyRequirementMet();
-            localUser.onMasterChanged += LocalUserOnonMasterChanged;
-        }
-        public override void OnBodyRequirementBroken()
-        {
-            base.OnBodyRequirementBroken();
-            localUser.onMasterChanged -= LocalUserOnonMasterChanged;
+            FriendManager.Befriend += BefriendedBody;
+            if (localUser != null)
+                localUser.onMasterChanged += LocalUserOnonMasterChanged;
         }
         
         private void LocalUserOnonMasterChanged()
@@ -31,13 +24,17 @@ namespace SS2.Unlocks.Chirr
             befriendedIndexes.Clear();
         }
 
-        private void BefriendedBody(ChirrFriendOrb.ConvertBehavior convertBehavior, CharacterBody friendBody)
+        private void BefriendedBody(GameObject gameObject, CharacterMaster characterMaster)
         {
-            if (convertBehavior.chirrFriendTracker.characterBody != localUser?.cachedBody) return;
-
+            if (localUser.cachedMasterObject != gameObject) return;
+            
+            var friendBody = characterMaster.GetBody();
+            if (!friendBody?.AsValidOrNull()) return;
+            
             if (!befriendedIndexes.Contains(friendBody.bodyIndex))
                 befriendedIndexes.Add(friendBody.bodyIndex);
             
+            SS2Log.Debug(befriendedIndexes.Count);
             if(befriendedIndexes.Count >= 20)
                 Grant();
         }
@@ -45,7 +42,9 @@ namespace SS2.Unlocks.Chirr
         public override void OnUninstall()
         {
             base.OnUninstall();
-            ChirrFriendOrb.ConvertBehavior.Befriend -= BefriendedBody;
+            FriendManager.Befriend -= BefriendedBody;
+            if (localUser != null)
+                localUser.onMasterChanged -= LocalUserOnonMasterChanged;
         }
 
         public override BodyIndex LookUpRequiredBodyIndex()

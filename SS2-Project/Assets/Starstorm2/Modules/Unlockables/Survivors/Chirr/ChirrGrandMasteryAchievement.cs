@@ -2,7 +2,6 @@
 using UnityEngine;
 namespace SS2.Unlocks.Chirr
 {
-
     public sealed class ChirrGrandMasteryAchievement : GenericMasteryAchievement
     {
         public override float RequiredDifficultyCoefficient => 3.5f;

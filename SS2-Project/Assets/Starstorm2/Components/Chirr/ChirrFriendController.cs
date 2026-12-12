@@ -19,7 +19,6 @@ namespace SS2.Components
 		private CharacterMaster master;
 		public static float friendAimSpeedCoefficient = 3f;
 		public Friend currentFriend;
-		public Action<CharacterMaster> OnFriendAdded;
 
 		public static float healthDecayTime = 60f;
 
@@ -167,7 +166,6 @@ namespace SS2.Components
 			// cleanse debuffs
 			// add to minionownership
 			// set minion leader to self
-			OnFriendAdded?.Invoke(master);
 			this.currentFriend = new Friend(master);
 
 			CharacterBody body = master.GetBody();
@@ -177,7 +175,7 @@ namespace SS2.Components
 			TeamIndex newTeam = this.master.teamIndex;
 			master.teamIndex = newTeam;
 			//indicator and dontdestroyonload
-			FriendManager.instance.RpcSetupFriend(master.gameObject, false, this.isScepter);
+			FriendManager.instance.RpcSetupFriend(gameObject, master.gameObject, false, this.isScepter);
 
 			if (body)
             {
@@ -289,7 +287,7 @@ namespace SS2.Components
 			CharacterBody body = master.GetBody();
 
 			// indicator and dontdestroyonload
-			FriendManager.instance.RpcSetupFriend(master.gameObject, true, this.isScepter);
+			FriendManager.instance.RpcSetupFriend(gameObject, master.gameObject, true, this.isScepter);
 
 			TeamIndex newTeam = this.currentFriend.teamIndex;
 			if(useOldTeam)

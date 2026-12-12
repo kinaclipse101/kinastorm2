@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   baseSkins: []
   icon: {fileID: 21300000, guid: c4837326f49d7414a8afae3072f13647, type: 3}
-  nameToken: SS2_SKIN_CHIRR_BOT
+  nameToken: SS2_SKIN_CHIRR_GRANDMASTERY
   unlockableName: 
   unlockableDef: {fileID: 11400000, guid: 37a26fb1651cf5312859b2a4d7ac55e2, type: 2}
   rootObject: {fileID: 2043620420204132909, guid: e2a9bcebef4867e4490dda09d2cf7bbe,

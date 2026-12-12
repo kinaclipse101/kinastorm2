@@ -10,6 +10,7 @@ namespace SS2.Unlocks.VanillaSurvivors
         {
             return BodyCatalog.FindBodyIndex("CommandoBody");
         }
+        
         public override void OnBodyRequirementMet()
         {
             base.OnBodyRequirementMet();
@@ -18,7 +19,7 @@ namespace SS2.Unlocks.VanillaSurvivors
         
         private void Stage4Fast(Stage stage)
         {
-            if (Run.instance.stageClearCount == 3 && Run.instance.time < (15 * 60))
+            if (Run.instance.stageClearCount == 3 && Run.instance.time < (15 * 60) && meetsBodyRequirement)
             {
                 Grant();
             }
@@ -26,7 +27,7 @@ namespace SS2.Unlocks.VanillaSurvivors
         public override void OnBodyRequirementBroken()
         {
             base.OnBodyRequirementBroken();
-            Stage.onServerStageBegin -= Stage4Fast;
+            Stage.onStageStartGlobal -= Stage4Fast;
         }
     }
 }

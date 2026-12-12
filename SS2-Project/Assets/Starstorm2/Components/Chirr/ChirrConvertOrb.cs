@@ -57,7 +57,6 @@ namespace SS2.Components
 
         public class ConvertBehavior : MonoBehaviour, IOnTakeDamageServerReceiver
         {
-            public static Action<ConvertBehavior, CharacterBody> Befriend; 
             public ChirrFriendTracker chirrFriendTracker;
             public CharacterBody body;
             public float convertHealthFraction = 0.5f;
@@ -85,7 +84,6 @@ namespace SS2.Components
                 {
                     if (chirrFriendTracker && chirrFriendTracker.friendOwnership)
                     {
-                        Befriend?.Invoke(this, damageReport.victimBody);
                         chirrFriendTracker.friendOwnership.AddFriend(damageReport.victimMaster);
                         Destroy(this);
                     }

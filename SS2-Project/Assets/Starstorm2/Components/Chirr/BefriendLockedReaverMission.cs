@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using EntityStates;
 using HG;
 using IL.EntityStates.NullifierMonster;
@@ -23,12 +24,13 @@ namespace Starstorm2.Components.Chirr
         public static BefriendLockedReaverMission instance;
         public CharacterMaster chirrMaster;
         public ChirrFriendController chirrFriendController;
+        public FriendManager chirrFriendManager;
         public List<CharacterMaster> friends = new();
         public Action<bool> winState;
         public bool stopTracking;
         public bool failed;
         public static Action<CharacterMaster> grant;
-        private static int batteryCount;
+        private int batteryCount;
         
         public void OnEnable()
         {
@@ -36,7 +38,7 @@ namespace Starstorm2.Components.Chirr
             chirrMaster = GetComponent<CharacterMaster>();
             chirrFriendController = GetComponent<ChirrFriendController>();
             
-            chirrFriendController.OnFriendAdded += OnFriendAdded;
+            FriendManager.Befriend += OnFriendAdded;
             Inventory.onServerItemGiven += ShareNewItem;
             ObjectivePanelController.collectObjectiveSources += OnCollectObjectiveSources;
             
@@ -50,7 +52,7 @@ namespace Starstorm2.Components.Chirr
             DeathState.OnEnter += DeathStateOnOnEnter;
             DeathState.FixedUpdate += DeathStateOnOnExit;
         }
-
+        
         private void ChargedOnOnEnter(On.EntityStates.DeepVoidPortalBattery.Charged.orig_OnEnter orig, EntityStates.DeepVoidPortalBattery.Charged self)
         {
             orig(self);
@@ -69,14 +71,14 @@ namespace Starstorm2.Components.Chirr
             
             foreach (CharacterMaster friend in instance.friends.ToArray())
             {
-                friend.AsValidOrNull()?.TrueKill();
+                friend?.AsValidOrNull()?.TrueKill();
             }
         }
 
         public void OnDisable()
         {
             instance = null;
-            chirrFriendController.OnFriendAdded -= OnFriendAdded;
+            FriendManager.Befriend -= OnFriendAdded;
             Inventory.onServerItemGiven -= ShareNewItem;
             ObjectivePanelController.collectObjectiveSources -= OnCollectObjectiveSources;
             
@@ -100,8 +102,10 @@ namespace Starstorm2.Components.Chirr
             objectiveSourcesList.Add(newObjective);
         }
 
-        private void OnFriendAdded(CharacterMaster newFriend)
+        private void OnFriendAdded(GameObject chirr, CharacterMaster friendMaster)
         {
+            if (gameObject != chirr) return;
+            
             SS2Log.Warning("new friend added abort .,,");
             FailedMission();
         }
@@ -126,10 +130,24 @@ namespace Starstorm2.Components.Chirr
 
             GameObject masterObj = spawnCard.DoSpawn(position, Quaternion.identity, spawnRequest).spawnedInstance;
             CharacterMaster master = masterObj.GetComponent<CharacterMaster>();
-            
-            var bodyPos = chirrMaster.GetBody() ? chirrMaster.GetBody().transform.position : position;
-            master.Respawn(position, Quaternion.LookRotation(bodyPos - position, Vector3.up));
+
             AddFakeFriend(master);
+
+            master.onBodyStart += LookAtChirr;
+
+            void LookAtChirr(CharacterBody body)
+            {
+                SS2Log.Debug("raaddsfs");
+                var bodyPos = chirrMaster.GetBody() ? chirrMaster.GetBody().transform.position : position;
+                if (body.characterDirection)
+                {
+                    SS2Log.Debug("chadas dsi da");
+                    body.characterDirection.yaw = Quaternion.LookRotation(bodyPos - position, Vector3.up).eulerAngles.y;
+                }
+                body.transform.rotation = Quaternion.LookRotation(bodyPos - position, Vector3.up);
+                body.aimOriginTransform.rotation = Quaternion.LookRotation(bodyPos - position, Vector3.up);
+                master.onBodyStart -= LookAtChirr;
+            }
             
             return master;
         }
@@ -150,7 +168,6 @@ namespace Starstorm2.Components.Chirr
                 body.bodyFlags |= CharacterBody.BodyFlags.ImmuneToLava;
                 body.SetBuffCount(RoR2Content.Buffs.PermanentCurse.buffIndex, 40);
             };
-            DontDestroyOnLoad(master);
         }
         
         private void ShareNewItem(Inventory inventory, ItemIndex itemIndex, int count)
@@ -158,9 +175,16 @@ namespace Starstorm2.Components.Chirr
             if (inventory != chirrMaster.inventory) return;
             if (!chirrFriendController.ItemFilter(itemIndex)) return;
             
-            foreach (CharacterMaster friend in friends)
+            foreach (CharacterMaster friend in friends.ToArray())
             {
-                friend.AsValidOrNull()?.inventory.GiveItemPermanent(itemIndex, count);
+                if (!friend.AsValidOrNull() || !friend.GetBody()?.AsValidOrNull())
+                {
+                    friends.Remove(friend);
+                    continue;
+                }
+                SS2Log.Debug(friend.name);
+                
+                friend.inventory.GiveItemPermanent(itemIndex, count); // somehow nre ?
             }
         }
 
@@ -168,10 +192,13 @@ namespace Starstorm2.Components.Chirr
         {
             foreach (CharacterMaster friend in friends)
             {
-                if (!friend)
+                if (!friend.AsValidOrNull())
+                {
                     friends.Remove(friend);
+                    continue;
+                }
                 
-                if (friend.AsValidOrNull()?.lostBodyToDeath == false || friend.AsValidOrNull()?.IsDeadAndOutOfLivesServer() == false) continue;
+                if (friend?.AsValidOrNull()?.lostBodyToDeath == false || friend?.AsValidOrNull()?.IsDeadAndOutOfLivesServer() == false) continue;
                 FailedMission();
                 return;
             }
@@ -183,12 +210,14 @@ namespace Starstorm2.Components.Chirr
             winState?.Invoke(false);
             stopTracking = true;
             failed = true;
+            enabled = false;
+            instance = this; // keep instance so you arent able to redo the achievement twice in a run ,.,
 
             if (!NetworkServer.active) return;
             SS2Log.Warning("death totoally smdf lskmdf sd failed .,.,");
             foreach (CharacterMaster friend in friends.ToArray())
             {
-                friend.AsValidOrNull()?.TrueKill();
+                friend?.AsValidOrNull()?.TrueKill();
                 friends.Remove(friend);
             }
         }
@@ -220,8 +249,6 @@ namespace Starstorm2.Components.Chirr
                         }, position, Vector3.up * 40f);
 
                         //do something other than killing them ,.., maybe upgrade to a void devestator ?.,,. small voidling ?.,,. small voidling .,,. :nikodurr: ,.,.
-                        instance.friends.Remove(state.characterBody.master);
-
                         CharacterMaster miniCrab = instance.FreedomSpawn(position, "RoR2/DLC1/VoidMegaCrab/cscVoidMegaCrabAlly.asset");
                         miniCrab.inventory.GiveItemPermanent(SS2Content.Items.BoostCharacterSize, 30);
                         miniCrab.GetBody().AddTimedBuff(RoR2Content.Buffs.HiddenInvincibility, 4f);
@@ -247,6 +274,8 @@ namespace Starstorm2.Components.Chirr
                     if (!instance.friends.Contains(state.characterBody.master)) return info;
                     info.projectilePrefab = ChirrDrownedAchievement.shedDeathProjectilePrefab;
                     state.characterBody.AddModdedBodyFlag(BefriendLockedReaverController.achievementBefriendFlag); // reusing the flag here .,, . master is destroyed as its destroyed .,., 
+                    instance.friends.Remove(state.characterBody.master);
+                    
                     SS2Log.Debug("new prefav " + info.projectilePrefab.name);
 
                     return info;

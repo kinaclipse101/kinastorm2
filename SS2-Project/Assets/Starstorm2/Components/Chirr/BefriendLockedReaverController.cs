@@ -71,10 +71,9 @@ namespace Starstorm2.Components.Chirr
                 Util.PlaySound("Stop_nullifier_death_vortex_loop", gameObject);
             
             if (!chirrFriendTracker.characterBody.master.TryGetComponent(out BefriendLockedReaverMission missionController))
-            {
                 missionController = chirrFriendTracker.characterBody.master.gameObject.AddComponent<BefriendLockedReaverMission>();
-            }
             CharacterMaster master = missionController.FreedomSpawn(gameObject.transform.position, "RoR2/Base/Nullifier/cscNullifierAlly.asset");
+            
             if (NetworkServer.active)
                 BefriendLockedReaverNetwork.instance.RpcReaverDontDestroyOnLoad(master.gameObject);
         }

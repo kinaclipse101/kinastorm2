@@ -205,6 +205,7 @@ namespace SS2.Items
             private void ResetTargetIfDead()
             {
                 BaseAI.Target target = ai.currentEnemy;
+                if (!ai.body) return;
                 if (!target.gameObject || (target.healthComponent && !target.healthComponent.alive))
                 {
                     ai.currentEnemy.Reset();

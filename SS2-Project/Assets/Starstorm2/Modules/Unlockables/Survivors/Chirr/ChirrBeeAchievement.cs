@@ -6,30 +6,26 @@ namespace SS2.Unlocks.Chirr
 {
     public sealed class ChirrBeeAchievement : BaseAchievement
     {
+        private const int requirement = 30;
         public override void OnInstall()
         {
             base.OnInstall();
-            localUser.onBodyChanged += LocalUserOnonMasterChanged;
+            MinionOwnership.onMinionGroupChangedGlobal += OnMinionGroupChangedGlobal;
         }
-        
+
+        private void OnMinionGroupChangedGlobal(MinionOwnership minionOwnership)
+        {
+            if (requirement > (minionOwnership.group?.memberCount ?? 0))
+                return;
+            
+            if(localUser.cachedMaster.netId == minionOwnership.group.ownerId)
+                Grant();
+        }
+
         public override void OnUninstall()
         {
             base.OnInstall();
-            localUser.onBodyChanged -= LocalUserOnonMasterChanged;
-        }
-
-        private void LocalUserOnonMasterChanged()
-        {
-            if (meetsBodyRequirement && localUser?.cachedMaster.AsValidOrNull()?.minionOwnership.AsValidOrNull())
-            {
-                localUser.cachedMaster.minionOwnership.onMinionDiscovered += MinionOwnershipOnonMinionDiscovered;
-            }
-        }
-
-        private void MinionOwnershipOnonMinionDiscovered(CharacterMaster obj)
-        {
-            if(localUser.cachedBody.GetMinionBodies().Length >= 30) 
-                Grant();
+            MinionOwnership.onMinionGroupChangedGlobal -= OnMinionGroupChangedGlobal;
         }
         
         public override BodyIndex LookUpRequiredBodyIndex()

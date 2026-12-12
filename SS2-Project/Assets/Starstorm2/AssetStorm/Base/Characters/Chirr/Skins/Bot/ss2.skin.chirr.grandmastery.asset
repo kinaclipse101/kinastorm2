@@ -10,7 +10,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 02a17d3a7bea384489c0fc6e66051d29, type: 3}
-  m_Name: ss2.skin.chirr.bot
+  m_Name: ss2.skin.chirr.grandmastery
   m_EditorClassIdentifier: 
   nameToken: ???
   displayModelPath: Prefabs/NullModel
@@ -28,8 +28,8 @@ MonoBehaviour:
       Version=1.0.0.0, Culture=neutral, PublicKeyToken=null
   serverAchievementCondition:
     assemblyQualifiedName: 
-  achievementNameToken: SS2_ACHIEVEMENT_CHIRR_BOT_NAME
-  achievementDescriptionToken: SS2_ACHIEVEMENT_CHIRR_BOT_DESC
+  achievementNameToken: SS2_ACHIEVEMENT_CHIRR_GRANDMASTERY_NAME
+  achievementDescriptionToken: SS2_ACHIEVEMENT_CHIRR_GRANDMASTERY_DESC
   coinReward: 10
   _preRequisiteAchievement:
     unlockableDef: {fileID: 0}
